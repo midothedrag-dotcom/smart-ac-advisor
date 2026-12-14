@@ -1,13 +1,3 @@
-"""Smart AC Advisor - AI311 final project (one file, no classes).
-
-Steps:  1) normalise inputs (Lab 1)        2) KNN and softmax predict a mode (Labs 5, 9)
-        3) Bayes updates "too hot" belief (Labs 6-7)   4) rules pick the final mode (Labs 2-3)
-
-Install:  pip install numpy pandas streamlit
-Tests:    python smart_ac_advisor.py
-App:      streamlit run smart_ac_advisor.py
-The data is synthetic and is stored as CSV text (DATA_CSV) at the bottom of this file.
-"""
 from io import StringIO
 
 import numpy as np
@@ -19,19 +9,19 @@ MODES = ["Off", "Eco (26C)", "Cool (24C)", "Strong (22C)"]
 # ---------------------------------------------------------------- 1. DATA
 def load_data():
     """Read the dataset. Columns: the 4 features, then the mode (0-3)."""
-    data = np.loadtxt(StringIO(DATA_CSV), delimiter=",", skiprows=1)     # skip the header row
+    data = np.loadtxt(StringIO(DATA_CSV), delimiter=",", skiprows=1)     
     X = data[:, :4]
     y = data[:, 4].astype(int)
     return X, y
 
 
-# ---------------------------------------------------------------- 2. NORMALISE (Lab 1)
+# ---------------------------------------------------------------- 2. NORMALISE 
 def normalise(X, mean, std):
     """z = (x - mean) / std, so every feature has a similar scale."""
     return (X - mean) / std
 
 
-# ---------------------------------------------------------------- 3. KNN (Lab 5)
+# ---------------------------------------------------------------- 3. KNN 
 def knn_predict(z, Z_train, y_train, k=7):
     """Algorithm:
     1. Measure the distance from the new case to every training case.
@@ -43,25 +33,21 @@ def knn_predict(z, Z_train, y_train, k=7):
     return votes / k, nearest, distances[nearest]
 
 
-# ---------------------------------------------------------------- 4. SOFTMAX (Lab 9)
+# ---------------------------------------------------------------- 4. SOFTMAX
 def softmax(scores):
-    e = np.exp(scores - scores.max(axis=-1, keepdims=True))     # subtract max for stability
+    e = np.exp(scores - scores.max(axis=-1, keepdims=True))     
     return e / e.sum(axis=-1, keepdims=True)
 
 
 def softmax_train(Z, y, lr=0.5, epochs=500):
-    """Algorithm (gradient descent):
-    1. Start with all weights = 0.
-    2. Repeat: score = inputs x weights -> probabilities = softmax(score).
-    3. Error = probabilities - true answer (one-hot).
-    4. Move the weights a little against the error."""
-    A = np.column_stack([Z, np.ones(len(Z))])                    # extra column of 1s = bias
-    W = np.zeros((A.shape[1], 4))                                # step 1
-    answers = np.eye(4)[y]                                       # one-hot true labels
+   
+    A = np.column_stack([Z, np.ones(len(Z))])                    
+    W = np.zeros((A.shape[1], 4))                                
+    answers = np.eye(4)[y]                                       
     for _ in range(epochs):
-        probs = softmax(A @ W)                                   # step 2
-        error = probs - answers                                  # step 3
-        W = W - lr * (A.T @ error) / len(A)                      # step 4
+        probs = softmax(A @ W)                                   
+        error = probs - answers                                  
+        W = W - lr * (A.T @ error) / len(A)                      
     return W
 
 
@@ -70,7 +56,7 @@ def softmax_predict(z, W):
 
 
 # ---------------------------------------------------------------- 5. BAYES (Labs 6-7)
-# How likely is each feeling if the room IS too hot / is NOT too hot (our assumptions).
+
 FEEL_IF_HOT = {-1: 0.05, 0: 0.15, 1: 0.80}
 FEEL_IF_NOT = {-1: 0.30, 0: 0.60, 1: 0.10}
 
@@ -135,7 +121,7 @@ def advise(inp, model, which="knn"):
     p_lin = softmax_predict(z, model["W"])
     p = p_knn if which == "knn" else p_lin
 
-    # Link between model and Bayes: model probabilities -> prior belief "too hot"
+   
     prior = p[2] + p[3] + 0.5 * p[1]
     belief = bayes_update(prior, int(inp["feeling"]))
     mode, rule = apply_rules(inp, belief)
@@ -147,14 +133,14 @@ def advise(inp, model, which="knn"):
     return {"mode": mode, "mode_name": MODES[mode], "rule": rule, "knn": p_knn, "linear": p_lin,
             "prior": prior, "belief": belief, "warnings": warnings,
             "neighbors": model["X_train"][nearest], "neighbor_modes": model["y_train"][nearest], "dist": dist,
-            "contrib": z * model["W"][:-1, best]}      # weight x value for each feature
+            "contrib": z * model["W"][:-1, best]}      
 
 
 def evaluate(model):
     """Accuracy and confusion matrix on the 60 test cases the models never saw."""
     Z = normalise(model["X_test"], model["mean"], model["std"])
     y = model["y_test"]
-    majority = int(np.argmax(np.bincount(model["y_train"])))       # baseline: always the most common mode
+    majority = int(np.argmax(np.bincount(model["y_train"])))      
     guesses = {
         "KNN": [int(np.argmax(knn_predict(z, model["Z_train"], model["y_train"])[0])) for z in Z],
         "Softmax": [int(np.argmax(softmax_predict(z, model["W"]))) for z in Z],
@@ -162,7 +148,7 @@ def evaluate(model):
     }
     result = {}
     for name, pred in guesses.items():
-        matrix = np.zeros((4, 4), dtype=int)                       # rows = true, columns = predicted
+        matrix = np.zeros((4, 4), dtype=int)                     
         for true, guess in zip(y, pred):
             matrix[true, guess] += 1
         result[name] = {"accuracy": float(np.mean(np.array(pred) == y)), "matrix": matrix}
