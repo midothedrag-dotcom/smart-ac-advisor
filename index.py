@@ -8,7 +8,7 @@ MODES = ["Off", "Eco (26C)", "Cool (24C)", "Strong (22C)"]
 
 # ---------------------------------------------------------------- 1. DATA
 def load_data():
-    """Read the dataset. Columns: the 4 features, then the mode (0-3)."""
+    
     data = np.loadtxt(StringIO(DATA_CSV), delimiter=",", skiprows=1)     
     X = data[:, :4]
     y = data[:, 4].astype(int)
@@ -17,19 +17,15 @@ def load_data():
 
 # ---------------------------------------------------------------- 2. NORMALISE 
 def normalise(X, mean, std):
-    """z = (x - mean) / std, so every feature has a similar scale."""
     return (X - mean) / std
 
 
 # ---------------------------------------------------------------- 3. KNN 
 def knn_predict(z, Z_train, y_train, k=7):
-    """Algorithm:
-    1. Measure the distance from the new case to every training case.
-    2. Keep the k closest cases.
-    3. Count their modes; vote share = probability of each mode."""
-    distances = np.sqrt(np.sum((Z_train - z) ** 2, axis=1))     # step 1
-    nearest = np.argsort(distances)[:k]                          # step 2
-    votes = np.bincount(y_train[nearest], minlength=4)           # step 3
+
+    distances = np.sqrt(np.sum((Z_train - z) ** 2, axis=1))     
+    nearest = np.argsort(distances)[:k]                          
+    votes = np.bincount(y_train[nearest], minlength=4)           
     return votes / k, nearest, distances[nearest]
 
 
@@ -62,7 +58,7 @@ FEEL_IF_NOT = {-1: 0.30, 0: 0.60, 1: 0.10}
 
 
 def bayes_update(prior, feeling):
-    """Bayes' rule:  P(hot | feeling) = P(feeling | hot) * P(hot) / P(feeling)"""
+
     hot_part = FEEL_IF_HOT[feeling] * prior
     not_part = FEEL_IF_NOT[feeling] * (1 - prior)
     return hot_part / (hot_part + not_part)
@@ -70,7 +66,7 @@ def bayes_update(prior, feeling):
 
 # ---------------------------------------------------------------- 6. RULES (Labs 2-3)
 def apply_rules(inp, belief):
-    """IF-THEN rules, checked in order. The first rule that matches decides."""
+    
     if inp["occupied"] == 0:
         return 0, "Rule 1: nobody in the room -> Off"
     if inp["room_temp"] <= 22:
@@ -87,7 +83,7 @@ def apply_rules(inp, belief):
 
 
 def check_input(inp):
-    """Reject bad input before using it."""
+ 
     for name in FEATURES + ["feeling"]:
         value = inp.get(name)
         if value is None or not np.isfinite(value):
@@ -102,7 +98,6 @@ def check_input(inp):
 
 # ---------------------------------------------------------------- 7. TRAIN AND ADVISE
 def train():
-    """Load data, split 240 train / 60 test, normalise, train softmax."""
     X, y = load_data()
     model = {"X_train": X[:240], "y_train": y[:240], "X_test": X[240:], "y_test": y[240:]}
     model["mean"] = model["X_train"].mean(axis=0)
@@ -137,7 +132,6 @@ def advise(inp, model, which="knn"):
 
 
 def evaluate(model):
-    """Accuracy and confusion matrix on the 60 test cases the models never saw."""
     Z = normalise(model["X_test"], model["mean"], model["std"])
     y = model["y_test"]
     majority = int(np.argmax(np.bincount(model["y_train"])))      
