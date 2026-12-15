@@ -51,7 +51,7 @@ def softmax_predict(z, W):
     return softmax(np.append(z, 1.0) @ W)
 
 
-# ---------------------------------------------------------------- 5. BAYES (Labs 6-7)
+# ---------------------------------------------------------------- 5. BAYES 
 
 FEEL_IF_HOT = {-1: 0.05, 0: 0.15, 1: 0.80}
 FEEL_IF_NOT = {-1: 0.30, 0: 0.60, 1: 0.10}
@@ -64,7 +64,7 @@ def bayes_update(prior, feeling):
     return hot_part / (hot_part + not_part)
 
 
-# ---------------------------------------------------------------- 6. RULES (Labs 2-3)
+# ---------------------------------------------------------------- 6. RULES 
 def apply_rules(inp, belief):
     
     if inp["occupied"] == 0:
